@@ -37,6 +37,7 @@ before the flip can see).
 | 2026-11-12 | $1,245.75 | $0.69 | $1,266.98 | 98% |
 | 2026-11-19 | $1,189.82 | $0.66 | $1,213.11 | 98% |
 | 2026-11-26 | $1,229.97 | $0.68 | $1,247.47 | 99% |
+| 2026-12-03 | $1,198.69 | $0.66 | $1,228.21 | 98% |
 
 The review has compared like with like since 2026-09-17: before then its "best
 possible" figure included pools the voter is configured never to vote for. Earlier
