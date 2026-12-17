@@ -1,2 +1,2 @@
 epoch,boundary_block,boundary_gauges,t1_gauges,boundary_opt_k,boundary_opt_expected_usd,boundary_opt_per_1k,t1_pred_k,t1_pred_expected_usd,t1_pred_per_1k,t1_realized_at_boundary_usd,t1_realized_at_boundary_per_1k,opportunity_gap_usd,opportunity_gap_pct
-1796860800,68352181,200,195,21,1240.209800,0.683785,48,200.202140,0.110381,858.609643,0.473391,381.600157,30.769000
+1797465600,71376162,195,190,18,786.346310,0.433549,49,86.265780,0.047562,559.378092,0.308411,226.968218,28.863646
