@@ -9,7 +9,7 @@
     "headline": "Realised $58.45 ($0.0322 per 1k votes against $0.4211 two epochs ago). Against run 243's realized-at-boundary entitlement of $58.41 it is +$0.04; all 14 tokens reconcile on amount. The fall is market-wide over the holiday week: the boundary optimum was only $60.71, and we captured 96% of it.",
     "opportunity_gap": "Boundary optimum $60.71 at k=24 against run 243's realized-at-boundary $58.41: an executed gap of $2.30 (3.78%), against 2.89% on 2026-12-17. Run 243's send-time expectation of $58.91 fell $0.50 by the boundary. Denylist cost $0.00 (5 denylisted gauges held $200.46 of boundary rewards). Price basis is the snapshot at ts 1798674964 (236 s before the boundary).",
     "price_feed": "The routing-divergence audit found no unhandled persistent overprice, and all three phases had 100% price coverage (352 of 352 token rows) with no sanity overrides. The review's token_metadata backfill found no row missing a symbol. The backup vote's sanity check held wtSPCX and wtMCD at about $2.83 against fresh quotes near $0.003; neither was a bribe in its chosen pools, and each bribe was worth a fraction of a cent.",
-    "claim_swap_outcome": "Not yet claimed or swapped at the time of this record."
+    "claim_swap_outcome": "Claimed and swapped 2026-12-31. 36 of 36 escrow claim batches successful (--claim-source escrow, 18 gauges: exactly the union of the backup vote and all three phases), no retries; 22 batches paid. Transfers to the wallet summed from the 36 receipts match the table for all 14 tokens (USDC 53.152878 against 53.1529 displayed): gross received $58.45. The router-batch swap delivered 4.077755 USDC for 3 legs, slightly below the 4.077895 quote. AVNT (40.258994, of which 13.916949 was already in the wallet) and WETH (this epoch's 0.000744) returned 3.079476 USDC against $3.07 at the table's prices (+0.32%). The third leg was 3.872897 WFRAX that was in the wallet before the claim and is not a reward of this epoch; it returned 0.998883 USDC. This epoch's other 11 tokens stayed below the $1 dust threshold and were left unswapped (about $2.88 at the table's prices). End state 821.909748 USDC = 764.679115 already held + 53.152878 claimed + 4.077755 swapped. Gas 0.000359 ETH: 0.000348 claims, 0.000012 approvals and executeSwaps."
   },
   "actual_tokens": {
     "AVNT": 26.342,
@@ -71,6 +71,19 @@
     "opportunity_gap_usd_vs_executed": 2.3,
     "opportunity_gap_pct_vs_executed": 3.78,
     "token_reconciliation_rows": 14,
-    "basis": "Boundary block 77424140 (the mint); reward amounts and vote weights read there, keyed by vote epoch 1798070400; prices from auto_voter_snap ts=1798674964 (15,841 tokens, 236 s before the boundary). Review run 2026-12-31 with --find-boundary-block, --run-boundary-refresh, snapshot price source and the default --boundary-ignore-whitelist; re-run with --actual-rewards-json for the token reconciliation."
+    "basis": "Boundary block 77424140 (the mint); reward amounts and vote weights read there, keyed by vote epoch 1798070400; prices from auto_voter_snap ts=1798674964 (15,841 tokens, 236 s before the boundary). Review run 2026-12-31 with --find-boundary-block, --run-boundary-refresh, snapshot price source and the default --boundary-ignore-whitelist; re-run with --actual-rewards-json for the token reconciliation.",
+    "claimed_gross_usd": 58.45,
+    "claim_batches": 36,
+    "claim_batches_successful": 36,
+    "swap_usdc_received": 4.077755,
+    "swap_legs": 3,
+    "swap_legs_marked_usd": 3.07,
+    "swap_execution_pct": 0.32,
+    "swap_tx": "<tx redacted>",
+    "end_state_usdc": 821.909748,
+    "dust_retained_usd": 2.88,
+    "gas_eth_total": 0.00035921184361183996,
+    "gas_eth_claim": 0.000347592258,
+    "gas_eth_swap": 1.161958561184e-05
   }
 }
