@@ -30,6 +30,7 @@ from config.settings import (
     WEEK,
 )
 from data.fetchers.fetch_boundary_votes import VOTER_ABI
+from src.epoch_boundary import read_onchain_vote_epoch
 from data.fetchers.refresh_scope import select_refresh_gauges
 from data.fetchers.sync_gauges import (
     VoterChainReader,
@@ -103,25 +104,17 @@ def ensure_live_tables(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-def resolve_vote_epoch(
-    conn: sqlite3.Connection, now_ts: int, forced_vote_epoch: int = 0
-) -> int:
+def resolve_vote_epoch(w3: Web3, forced_vote_epoch: int = 0) -> int:
+    """Return the epoch that votes cast now count for.
+
+    ``forced_vote_epoch`` > 0 is returned as given (an operator override). Otherwise
+    this is the Voter's on-chain ``_epochTimestamp()`` at the latest block, never the
+    epoch_boundaries table: only the weekly post-mortem writes that table, so it lags
+    a week whenever a post-mortem is skipped. Raises if the chain cannot be read.
+    """
     if forced_vote_epoch > 0:
         return int(forced_vote_epoch)
-
-    cur = conn.cursor()
-    row = cur.execute(
-        "SELECT MAX(epoch) FROM epoch_boundaries WHERE epoch <= ?",
-        (int(now_ts),),
-    ).fetchone()
-    if row and row[0]:
-        return int(row[0])
-
-    fallback = cur.execute("SELECT MAX(epoch) FROM epoch_boundaries").fetchone()
-    if fallback and fallback[0]:
-        return int(fallback[0])
-
-    raise ValueError("No epoch boundaries found; cannot infer vote_epoch")
+    return read_onchain_vote_epoch(w3, VOTER_ADDRESS)
 
 
 def load_all_gauges(conn: sqlite3.Connection) -> List[Tuple[str, str]]:
@@ -1085,7 +1078,7 @@ def main() -> None:
         "--vote-epoch",
         type=int,
         default=0,
-        help="Vote epoch to query (default: infer from epoch_boundaries)",
+        help="Vote epoch to query (default: the Voter's on-chain _epochTimestamp())",
     )
     parser.add_argument(
         "--max-gauges", type=int, default=0, help="Optional cap on gauges (0 = all)"
@@ -1148,9 +1141,7 @@ def main() -> None:
     latest_block = int(w3.eth.block_number)
     query_block = int(args.query_block) if args.query_block > 0 else latest_block
     now_ts = int(time.time())
-    vote_epoch = resolve_vote_epoch(
-        conn, now_ts=now_ts, forced_vote_epoch=int(args.vote_epoch)
-    )
+    vote_epoch = resolve_vote_epoch(w3, forced_vote_epoch=int(args.vote_epoch))
 
     next_boundary_est = int(vote_epoch + WEEK)
     seconds_to_boundary = int(next_boundary_est - now_ts)

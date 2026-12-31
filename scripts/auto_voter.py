@@ -47,6 +47,7 @@ from config.settings import (
     WEEK,
 )
 from src.allocation_tracking import save_executed_allocation
+from src.epoch_boundary import read_voter_epoch_timestamp
 from src.monitor_heartbeat import (
     install_redacting_excepthook,
     redact_urls,
@@ -147,27 +148,6 @@ def _utc_iso(ts: int) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(int(ts)))
 
 
-def _read_onchain_epoch_timestamp(
-    voter_contract, block_identifier: Union[str, int]
-) -> int:
-    """Read current on-chain epoch timestamp from Voter contract."""
-    candidates = ("_epochTimestamp", "epochTimestamp")
-    last_error: Optional[Exception] = None
-
-    for fn_name in candidates:
-        fn = getattr(voter_contract.functions, fn_name, None)
-        if fn is None:
-            continue
-        try:
-            return int(fn().call(block_identifier=block_identifier))
-        except Exception as exc:
-            last_error = exc
-
-    if last_error:
-        raise RuntimeError(f"Failed to read on-chain epoch timestamp: {last_error}")
-    raise RuntimeError("Voter ABI missing _epochTimestamp/epochTimestamp view")
-
-
 def _fetch_chain_boundary_context(w3: Web3) -> Dict[str, int]:
     """Return latest block context + on-chain epoch timestamp."""
     latest_block = w3.eth.get_block("latest")
@@ -178,7 +158,7 @@ def _fetch_chain_boundary_context(w3: Web3) -> Dict[str, int]:
         address=Web3.to_checksum_address(VOTER_ADDRESS),
         abi=VOTER_ABI,
     )
-    onchain_epoch_ts = _read_onchain_epoch_timestamp(
+    onchain_epoch_ts = read_voter_epoch_timestamp(
         voter_contract, block_identifier=latest_block_number
     )
 
@@ -495,8 +475,7 @@ def fetch_fresh_snapshot(
         resolve_vote_epoch,
     )
 
-    now_ts = int(time.time())
-    vote_epoch = resolve_vote_epoch(conn, now_ts=now_ts, forced_vote_epoch=0)
+    vote_epoch = resolve_vote_epoch(w3)
 
     if query_block <= 0:
         query_block = int(w3.eth.block_number)
@@ -1755,7 +1734,7 @@ def main() -> None:
                 resolve_vote_epoch as _resolve_ve,
             )
 
-            current_epoch = _resolve_ve(conn, now_ts=int(time.time()))
+            current_epoch = _resolve_ve(w3)
             if current_epoch > vote_epoch:
                 console.print(
                     f"[yellow]Stored snapshot vote_epoch={vote_epoch} is from a past epoch; "
