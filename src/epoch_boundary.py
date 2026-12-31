@@ -57,6 +57,61 @@ VOTER_MINTER_ABI = [
 ]
 
 
+VOTER_EPOCH_TIMESTAMP_ABI = [
+    {
+        "name": name,
+        "type": "function",
+        "stateMutability": "view",
+        "inputs": [],
+        "outputs": [{"name": "", "type": "uint256"}],
+    }
+    for name in ("_epochTimestamp", "epochTimestamp")
+]
+
+
+def read_voter_epoch_timestamp(voter_contract, block_identifier="latest") -> int:
+    """Return the epoch the Voter is in at ``block_identifier``: its ``_epochTimestamp()``.
+
+    This is the epoch that votes cast now count for, the same value the pre-boundary
+    guard checks. Tries ``_epochTimestamp`` then ``epochTimestamp``, the two names the
+    Voter ABIs in this repo use.
+    Postcondition: the result is a positive multiple of WEEK_SECONDS (Thursday 00:00 UTC).
+    Raises ``RuntimeError`` if neither view can be read, and
+    ``InconsistentChainStateError`` if the value is not week-aligned. It never falls
+    back to a database value: the epoch_boundaries table is written only by the
+    weekly post-mortem, so it is a week stale whenever a post-mortem is skipped
+    (2026-12-30: the backup vote targeted the closed epoch 1797465600).
+    """
+    last_error: Exception | None = None
+    for function_name in ("_epochTimestamp", "epochTimestamp"):
+        view = getattr(voter_contract.functions, function_name, None)
+        if view is None:
+            continue
+        try:
+            epoch = int(view().call(block_identifier=block_identifier))
+        except Exception as exc:  # a missing or reverting view; try the other name
+            last_error = exc
+            continue
+        if epoch <= 0 or epoch % WEEK_SECONDS != 0:
+            raise InconsistentChainStateError(
+                f"Voter {function_name}() returned {epoch}, which is not a week-aligned epoch"
+            )
+        return epoch
+    if last_error is not None:
+        raise RuntimeError(f"Failed to read on-chain epoch timestamp: {last_error}")
+    raise RuntimeError("Voter ABI missing _epochTimestamp/epochTimestamp view")
+
+
+def read_onchain_vote_epoch(
+    w3: Web3, voter_address: str, block_identifier="latest"
+) -> int:
+    """Return the Voter's current epoch at ``block_identifier``; see read_voter_epoch_timestamp."""
+    voter_contract = w3.eth.contract(
+        address=Web3.to_checksum_address(voter_address), abi=VOTER_EPOCH_TIMESTAMP_ABI
+    )
+    return read_voter_epoch_timestamp(voter_contract, block_identifier=block_identifier)
+
+
 class EpochNotFlippedError(RuntimeError):
     """The Minter has not yet advanced to the requested epoch at the latest block."""
 
